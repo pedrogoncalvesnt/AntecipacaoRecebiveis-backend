@@ -1,45 +1,37 @@
-using AntecipacaoRecebiveis.Application.Services;
-using AntecipacaoRecebiveis.Application.Validators;
-using AntecipacaoRecebiveis.Domain.Interfaces.Data;
-using AntecipacaoRecebiveis.Domain.Interfaces.Repositories;
-using AntecipacaoRecebiveis.Domain.Interfaces.Services;
-using AntecipacaoRecebiveis.Infrastructure;
-using AntecipacaoRecebiveis.Infrastructure.Repositories;
-using FluentValidation;
-using Microsoft.EntityFrameworkCore;
-using System.Text.Json.Serialization;
+using AntecipacaoRecebiveis.API.Extensions.DependencyInjection;
+using AntecipacaoRecebiveis.API.Middlewares;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+// Dependency Injection Configuration
+builder.Services.AddDatabaseConfiguration(builder.Configuration);
+builder.Services.AddRepositories();
+builder.Services.AddApplicationServices();
+builder.Services.AddValidationConfiguration();
 
-builder.Services.AddControllers();
-builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
-builder.Services.AddScoped<IEmpresaRepository, EmpresaRepository>();
-builder.Services.AddScoped<INotaFiscalRepository, NotaFiscalRepository>();
-builder.Services.AddScoped<IEmpresaService, EmpresaService>();
-builder.Services.AddScoped<INotaFiscalService, NotaFiscalService>();
-builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
-builder.Services.AddValidatorsFromAssemblyContaining<CriarNotaFiscalRequestValidator>();
-
-// Convert the enum into string
-builder.Services.AddControllers()
-    .AddJsonOptions(options =>
-    {
-        options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
-    });
+// API Configuration
+builder.Services.AddApiConfiguration();
+builder.Services.AddSwaggerConfiguration();
+builder.Services.AddCorsConfiguration();
 
 var app = builder.Build();
+
+// Middleware
+app.UseExceptionHandlingMiddleware();
 
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
-    app.UseSwaggerUI();
+    app.UseSwaggerUI(options =>
+    {
+        options.SwaggerEndpoint("/swagger/v1/swagger.json", "Antecipação API v1");
+        options.RoutePrefix = string.Empty; // Swagger na raiz
+    });
 }
 
 app.UseHttpsRedirection();
+
+app.UseCors("AllowAll");
 
 app.UseAuthorization();
 
