@@ -25,7 +25,7 @@ public class NotaFiscal : EntityBase
     }
 
     public Guid EmpresaId { get; private set; }
-    public string? Numero { get; private set; }
+    public string? Numero { get; private set; } // ToDo: não deve ser nullable 
     public decimal Valor { get; private set; }
     public DateTime DataVencimento { get; private set; }
     public virtual Empresa? Empresa { get; private set; }

@@ -66,7 +66,7 @@ public class EmpresasController : ControllerBase
         var empresa = await _empresaService.ObterEmpresaPorId(empresaId);
         if (empresa == null) return NotFound(new { error = "Empresa não encontrada" });
 
-        var itensDto = await _notaFiscalService.ObterCarrinhoAsync(empresaId);
+        var itensDto = await _notaFiscalService.ObterCarrinhoAsync(empresaId); // ToDo: Filtrar por notas não antecipadas
         return Ok(itensDto);
     }
 

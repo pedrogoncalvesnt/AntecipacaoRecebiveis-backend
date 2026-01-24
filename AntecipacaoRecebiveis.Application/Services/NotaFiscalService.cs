@@ -22,6 +22,8 @@ public class NotaFiscalService : INotaFiscalService
     public async Task<NotaFiscalDto> CriarNotaFiscal(CriarNotaFiscalRequest request)
     {
         var nota = NotaFiscal.FromRequest(request); // CarrinhoId sempre null na criação
+        // adicionar verificação de número da nota null/duplicado
+        // ToDo: adicionar verificação de número da nota null/duplicado com FluentValidation
         var created  = await _NFRepository.CadastrarAsync(nota);
         await _unitOfWork.SaveChangesAsync();
         return MapToDto(created);
@@ -38,6 +40,7 @@ public class NotaFiscalService : INotaFiscalService
         var empresa = await _EmpresaRepository.ObterEmpresaPorIdAsync(empresaId);
         if (empresa == null) return null;
 
+        // Melhorias: verificações poderiam ser feitas na Entidade ou com FluentValidation
         var nota = await _NFRepository.ObterPorIdAsync(notaId);
         if (nota == null) return null;
         if (!nota.EstaValida()) return null;
@@ -47,6 +50,7 @@ public class NotaFiscalService : INotaFiscalService
         var totalAtual = await _NFRepository.SomarValorPorCarrinhoIdAsync(empresaId);
         if (totalAtual + nota.Valor > empresa.Limite) return null;
 
+        // Melhorias: alterações poderiam ser feitas na Entidade.
         nota.CarrinhoId = empresaId;
         await _NFRepository.AtualizarAsync(nota);
         await _unitOfWork.SaveChangesAsync();
