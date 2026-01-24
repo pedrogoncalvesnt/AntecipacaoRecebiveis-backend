@@ -1,0 +1,15 @@
+﻿namespace AntecipacaoRecebiveis.Domain.DTOs;
+public sealed record AntecipacaoCheckoutResponse(
+    string Cnpj,
+    decimal Limite,
+    IReadOnlyList<AntecipacaoItemResponse> NotasFiscais,
+    decimal TotalCarrinho
+);
+public sealed record AntecipacaoItemResponse(
+    Guid NotaId,
+    string? Numero,
+    decimal ValorOriginal,
+    DateTime DataVencimento,
+    decimal Desagio,
+    decimal ValorLiquido
+);

@@ -1,0 +1,92 @@
+﻿# FluentValidation - Documentação
+
+## Implementação
+
+O projeto agora utiliza **FluentValidation** para validação estruturada de requests e regras de negócio.
+
+## Validators Implementados
+
+### 1. CriarNotaFiscalRequestValidator
+Valida a criação de notas fiscais:
+- **EmpresaId**: Obrigatório
+- **Numero**: Obrigatório, máximo 50 caracteres
+- **Valor**: Maior que 0, máximo 9.999.999,99
+- **DataVencimento**: Deve ser maior que a data atual
+
+### 2. CriarEmpresaRequestValidator
+Valida a criação de empresas:
+- **Cnpj**: Obrigatório, entre 14 e 18 caracteres
+- **Nome**: Obrigatório, máximo 200 caracteres
+- **FaturamentoMensal**: >= 0, máximo 99.999.999,99
+- **Ramo**: Deve ser um valor válido do enum RamoAtividade
+
+### 3. AdicionarNotaCarrinhoValidator
+Valida regras de negócio ao adicionar nota ao carrinho:
+- Nota fiscal deve existir
+- Empresa deve existir
+- Data de vencimento deve ser futura
+- Nota não pode estar antecipada
+- Nota não pode estar em outro carrinho
+- Nota deve pertencer à empresa
+- Total do carrinho não pode exceder o limite da empresa
+
+## Como Usar
+
+### Nos Services
+
+Os validators são injetados automaticamente via DI:
+
+```csharp
+public class NotaFiscalService : INotaFiscalService
+{
+    private readonly IValidator<CriarNotaFiscalRequest> _criarNotaValidator;
+
+    public NotaFiscalService(IValidator<CriarNotaFiscalRequest> criarNotaValidator)
+    {
+        _criarNotaValidator = criarNotaValidator;
+    }
+
+    public async Task<NotaFiscalDto> CriarNotaFiscal(CriarNotaFiscalRequest request)
+    {
+        var validationResult = await _criarNotaValidator.ValidateAsync(request);
+        if (!validationResult.IsValid)
+        {
+            var errors = string.Join("; ", validationResult.Errors.Select(e => e.ErrorMessage));
+            throw new ValidationException(errors);
+        }
+        // ... resto da lógica
+    }
+}
+```
+
+### Validators Personalizados
+
+Para validações complexas que dependem de múltiplos parâmetros, use tuplas:
+
+```csharp
+var validator = new AdicionarNotaCarrinhoValidator();
+var validationResult = await validator.ValidateAsync((empresaId, notaId, nota, empresa, totalAtual));
+```
+
+## Registro no Program.cs
+
+```csharp
+builder.Services.AddValidatorsFromAssemblyContaining<CriarNotaFiscalRequestValidator>();
+```
+
+Esta linha registra automaticamente todos os validators do assembly da Application layer.
+
+## Benefícios
+
+✅ **Separação de responsabilidades**: Validações isoladas dos services  
+✅ **Reutilização**: Validators podem ser compartilhados entre diferentes partes da aplicação  
+✅ **Testabilidade**: Fácil de criar testes unitários para validators  
+✅ **Mensagens claras**: Erros de validação são descritivos e consistentes  
+✅ **Manutenibilidade**: Regras de validação centralizadas e fáceis de modificar
+
+## Próximos Passos (Opcional)
+
+- Adicionar validators customizados para validação de CNPJ
+- Implementar validações assíncronas para verificar duplicações no banco
+- Adicionar internacionalização (i18n) nas mensagens de erro
+- Integrar com filtros globais para capturar ValidationException e retornar 400 Bad Request automaticamente
