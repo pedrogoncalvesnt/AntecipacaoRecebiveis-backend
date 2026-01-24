@@ -1,9 +1,11 @@
 using AntecipacaoRecebiveis.Application.Services;
+using AntecipacaoRecebiveis.Application.Validators;
 using AntecipacaoRecebiveis.Domain.Interfaces.Data;
 using AntecipacaoRecebiveis.Domain.Interfaces.Repositories;
 using AntecipacaoRecebiveis.Domain.Interfaces.Services;
 using AntecipacaoRecebiveis.Infrastructure;
 using AntecipacaoRecebiveis.Infrastructure.Repositories;
+using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 using System.Text.Json.Serialization;
 
@@ -20,6 +22,7 @@ builder.Services.AddScoped<INotaFiscalRepository, NotaFiscalRepository>();
 builder.Services.AddScoped<IEmpresaService, EmpresaService>();
 builder.Services.AddScoped<INotaFiscalService, NotaFiscalService>();
 builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
+builder.Services.AddValidatorsFromAssemblyContaining<CriarNotaFiscalRequestValidator>();
 
 // Convert the enum into string
 builder.Services.AddControllers()

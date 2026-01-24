@@ -5,6 +5,7 @@ using AntecipacaoRecebiveis.Domain.Interfaces.Data;
 using AntecipacaoRecebiveis.Domain.Interfaces.Repositories;
 using AntecipacaoRecebiveis.Domain.Interfaces.Services;
 using AntecipacaoRecebiveis.Domain.Requests;
+using FluentValidation;
 
 namespace AntecipacaoRecebiveis.Application.Services;
 
@@ -12,17 +13,26 @@ public class EmpresaService : IEmpresaService
 {
     private readonly IEmpresaRepository _empresaRepository;
     private readonly IUnitOfWork _unitOfWork;
-    public EmpresaService(IEmpresaRepository empresaRepository, IUnitOfWork unitOfWork)
+    private readonly IValidator<CriarEmpresaRequest> _criarEmpresaValidator;
+
+    public EmpresaService(
+        IEmpresaRepository empresaRepository, 
+        IUnitOfWork unitOfWork,
+        IValidator<CriarEmpresaRequest> criarEmpresaValidator)
     {
         _empresaRepository = empresaRepository;
         _unitOfWork = unitOfWork;
+        _criarEmpresaValidator = criarEmpresaValidator;
     }
 
     public async Task<EmpresaDto> CriarEmpresa(CriarEmpresaRequest request)
     {
-
-        if (!Enum.IsDefined(typeof(RamoAtividade), request.Ramo))
-            throw new ArgumentException("Ramo inválido");
+        var validationResult = await _criarEmpresaValidator.ValidateAsync(request);
+        if (!validationResult.IsValid)
+        {
+            var errors = string.Join("; ", validationResult.Errors.Select(e => e.ErrorMessage));
+            throw new ValidationException(errors);
+        }
 
         var empresa = await _empresaRepository.CadastrarEmpresaAsync(request);
         await _unitOfWork.SaveChangesAsync();

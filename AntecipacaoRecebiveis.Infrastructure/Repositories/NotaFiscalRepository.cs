@@ -23,7 +23,7 @@ public class NotaFiscalRepository : INotaFiscalRepository
     public async Task<IEnumerable<NotaFiscal>> ObterPorCarrinhoIdAsync(Guid carrinhoId)
     {
         return await _context.NotasFiscais
-            .Where(n => n.CarrinhoId.HasValue && n.CarrinhoId.Value == carrinhoId) // ToDo: && n.Antecipada != true
+            .Where(n => n.CarrinhoId.HasValue && n.CarrinhoId.Value == carrinhoId && !n.Antecipada)
             .ToListAsync();
     }
 
