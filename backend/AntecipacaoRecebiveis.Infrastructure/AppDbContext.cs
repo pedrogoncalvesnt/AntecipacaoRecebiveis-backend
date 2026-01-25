@@ -10,6 +10,13 @@ public class AppDbContext : DbContext
     public DbSet<Empresa> Empresas => Set<Empresa>();
     public DbSet<NotaFiscal> NotasFiscais => Set<NotaFiscal>();
 
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+    {
+        configurationBuilder
+            .Properties<DateTime>()
+            .HaveColumnType("timestamp without time zone");
+    }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -54,7 +61,7 @@ public class AppDbContext : DbContext
 
             // Índices para performance
             entity.HasIndex(n => n.EmpresaId);
-            entity.HasIndex(n => n.CarrinhoId).HasFilter("[CarrinhoId] IS NOT NULL");
+            entity.HasIndex(n => n.CarrinhoId).HasFilter("\"CarrinhoId\" IS NOT NULL");
         });
     }
 }

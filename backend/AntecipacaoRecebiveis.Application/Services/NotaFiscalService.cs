@@ -56,6 +56,12 @@ public class NotaFiscalService : INotaFiscalService
         return nota == null ? null : MapToDto(nota);
     }
 
+    public async Task<IEnumerable<NotaFiscalDto>> ObterPorEmpresaIdAsync(Guid empresaId)
+    {
+        var notas = await _NFRepository.ObterPorEmpresaIdAsync(empresaId);
+        return notas.Select(MapToDto);
+    }
+
     public async Task<NotaFiscalDto?> AdicionarNotaExistenteAoCarrinhoAsync(Guid empresaId, Guid notaId)
     {
         var empresa = await _EmpresaRepository.ObterEmpresaPorIdAsync(empresaId);
@@ -161,5 +167,5 @@ public class NotaFiscalService : INotaFiscalService
     }
 
     private static NotaFiscalDto MapToDto(NotaFiscal nota)
-        => new NotaFiscalDto(nota.Id, nota.EmpresaId, nota.Numero, nota.Valor, nota.DataVencimento, nota.CarrinhoId);
+        => new NotaFiscalDto(nota.Id, nota.EmpresaId, nota.Numero, nota.Valor, nota.DataVencimento, nota.CarrinhoId, nota.Antecipada);
 }

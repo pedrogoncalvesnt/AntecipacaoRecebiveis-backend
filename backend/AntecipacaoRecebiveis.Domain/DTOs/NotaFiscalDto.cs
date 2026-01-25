@@ -2,7 +2,7 @@
 
 public class NotaFiscalDto
 {
-    public NotaFiscalDto(Guid id, Guid empresaId, string? numero, decimal valor, DateTime dataVencimento, Guid? carrinhoId)
+    public NotaFiscalDto(Guid id, Guid empresaId, string? numero, decimal valor, DateTime dataVencimento, Guid? carrinhoId, bool antecipada = false)
     {
         Id = id;
         EmpresaId = empresaId;
@@ -10,6 +10,7 @@ public class NotaFiscalDto
         Valor = valor;
         DataVencimento = dataVencimento;
         CarrinhoId = carrinhoId;
+        Antecipada = antecipada;
     }
 
     public Guid Id { get; set; }
@@ -18,4 +19,5 @@ public class NotaFiscalDto
     public decimal Valor { get; set; }
     public DateTime DataVencimento { get; set; }
     public Guid? CarrinhoId { get; set; }
+    public bool Antecipada { get; set; }
 }

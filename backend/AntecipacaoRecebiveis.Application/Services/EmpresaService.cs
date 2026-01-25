@@ -48,4 +48,10 @@ public class EmpresaService : IEmpresaService
 
         return empresa;
     }
+
+    public async Task<IEnumerable<EmpresaDto>> ListarEmpresas()
+    {
+        var empresas = await _empresaRepository.ListarTodasAsync();
+        return empresas.Select(e => e.MapToDto());
+    }
 }

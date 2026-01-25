@@ -2,6 +2,7 @@
 using AntecipacaoRecebiveis.Domain.Entities;
 using AntecipacaoRecebiveis.Domain.Interfaces.Repositories;
 using AntecipacaoRecebiveis.Domain.Requests;
+using Microsoft.EntityFrameworkCore;
 namespace AntecipacaoRecebiveis.Infrastructure.Repositories;
 
 public class EmpresaRepository : IEmpresaRepository
@@ -22,5 +23,10 @@ public class EmpresaRepository : IEmpresaRepository
     public async Task<Empresa?> ObterEmpresaPorIdAsync(Guid id)
     {
         return await _context.Empresas.FindAsync(id);
+    }
+
+    public async Task<IEnumerable<Empresa>> ListarTodasAsync()
+    {
+        return await _context.Empresas.ToListAsync();
     }
 }

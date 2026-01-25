@@ -17,6 +17,13 @@ public class EmpresasController : ControllerBase
         _notaFiscalService = notaFiscalService;
     }
 
+    [HttpGet]
+    public async Task<IActionResult> ListarEmpresas()
+    {
+        var empresas = await _empresaService.ListarEmpresas();
+        return Ok(empresas);
+    }
+
     [HttpPost]
     public async Task<IActionResult> CadastraEmpresa([FromBody] CriarEmpresaRequest request)
     {
@@ -30,6 +37,16 @@ public class EmpresasController : ControllerBase
         var empresa = await _empresaService.ObterEmpresaPorId(id);
         if (empresa == null) return NotFound(new { error = "Empresa não encontrada" });
         return Ok(empresa);
+    }
+
+    [HttpGet("{empresaId:guid}/notas")]
+    public async Task<IActionResult> ObterNotasDaEmpresa(Guid empresaId)
+    {
+        var empresa = await _empresaService.ObterEmpresaPorId(empresaId);
+        if (empresa == null) return NotFound(new { error = "Empresa não encontrada" });
+
+        var notas = await _notaFiscalService.ObterPorEmpresaIdAsync(empresaId);
+        return Ok(notas);
     }
 
     [HttpPost("{empresaId:guid}/carrinho/notas/{notaId:guid}")]

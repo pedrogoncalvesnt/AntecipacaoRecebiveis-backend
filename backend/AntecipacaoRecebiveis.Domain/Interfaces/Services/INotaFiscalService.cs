@@ -7,6 +7,7 @@ namespace AntecipacaoRecebiveis.Domain.Interfaces.Services
     {
         Task<NotaFiscalDto> CriarNotaFiscal(CriarNotaFiscalRequest dto);
         Task<NotaFiscalDto?> ObterNFPorId(Guid id);
+        Task<IEnumerable<NotaFiscalDto>> ObterPorEmpresaIdAsync(Guid empresaId);
         Task<NotaFiscalDto?> AdicionarNotaExistenteAoCarrinhoAsync(Guid empresaId, Guid notaId);
         Task<bool> RemoverDoCarrinhoAsync(Guid empresaId, Guid notaId);
         Task<IEnumerable<NotaFiscalDto>> ObterCarrinhoAsync(Guid empresaId);

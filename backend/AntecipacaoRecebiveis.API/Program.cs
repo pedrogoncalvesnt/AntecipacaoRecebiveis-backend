@@ -1,7 +1,25 @@
 using AntecipacaoRecebiveis.API.Extensions.DependencyInjection;
 using AntecipacaoRecebiveis.API.Middlewares;
+using Supabase;
+
+AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true);
 
 var builder = WebApplication.CreateBuilder(args);
+
+var supabaseUrl = builder.Configuration["SupabaseUrl"] 
+    ?? throw new InvalidOperationException("SupabaseUrl n√£o configurada");
+var supabaseKey = builder.Configuration["SupabaseKey"] 
+    ?? throw new InvalidOperationException("SupabaseKey n√£o configurada");
+
+builder.Services.AddScoped<Supabase.Client>(_ =>
+    new Supabase.Client(
+        supabaseUrl,
+        supabaseKey,
+        new SupabaseOptions
+        {
+            AutoRefreshToken = true,
+            AutoConnectRealtime = true
+        }));
 
 // Dependency Injection Configuration
 builder.Services.AddDatabaseConfiguration(builder.Configuration);
@@ -22,11 +40,7 @@ app.UseExceptionHandlingMiddleware();
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
-    app.UseSwaggerUI(options =>
-    {
-        options.SwaggerEndpoint("/swagger/v1/swagger.json", "AntecipaÁ„o API v1");
-        options.RoutePrefix = string.Empty; // Swagger na raiz
-    });
+    app.UseSwaggerUI();
 }
 
 app.UseHttpsRedirection();

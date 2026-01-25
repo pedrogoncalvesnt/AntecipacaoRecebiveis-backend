@@ -8,5 +8,6 @@ namespace AntecipacaoRecebiveis.Domain.Interfaces.Services
     {
         Task<EmpresaDto> CriarEmpresa(CriarEmpresaRequest request);
         Task<Empresa?> ObterEmpresaPorId(Guid id);
+        Task<IEnumerable<EmpresaDto>> ListarEmpresas();
     }
 }
