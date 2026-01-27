@@ -2,7 +2,7 @@
 
 public sealed record CriarNotaFiscalRequest(
     Guid EmpresaId,
-    string? Numero,
+    string Numero,
     decimal Valor,
     DateTime DataVencimento
 );

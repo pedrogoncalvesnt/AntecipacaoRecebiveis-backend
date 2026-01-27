@@ -8,7 +8,7 @@ public class Empresa : EntityBase
 {
     public Empresa(string cnpj, string nome, decimal faturamentoMensal, RamoAtividade ramo)
     {
-        Cnpj = cnpj; // adicionar validação de número de campos
+        Cnpj = cnpj;
         Nome = nome;
         FaturamentoMensal = faturamentoMensal;
         Ramo = ramo;

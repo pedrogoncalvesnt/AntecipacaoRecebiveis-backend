@@ -1,5 +1,4 @@
-﻿using AntecipacaoRecebiveis.Domain.DTOs;
-using AntecipacaoRecebiveis.Domain.Entities;
+﻿using AntecipacaoRecebiveis.Domain.Entities;
 using AntecipacaoRecebiveis.Domain.Interfaces.Repositories;
 using AntecipacaoRecebiveis.Domain.Requests;
 using Microsoft.EntityFrameworkCore;

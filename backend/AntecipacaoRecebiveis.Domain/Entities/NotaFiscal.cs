@@ -4,7 +4,7 @@ namespace AntecipacaoRecebiveis.Domain.Entities;
 
 public class NotaFiscal : EntityBase
 {
-    public NotaFiscal(Guid empresaId, string? numero, decimal valor, DateTime dataVencimento, Guid? carrinhoId)
+    public NotaFiscal(Guid empresaId, string numero, decimal valor, DateTime dataVencimento, Guid? carrinhoId)
     {
         EmpresaId = empresaId;
         Numero = numero;
