@@ -1,79 +1,45 @@
-# AntecipacaoRecebiveis Backend
+# ?? AntecipacaoRecebiveis - Backend API
 
-## Requisitos
-- .NET 8 SDK
-- Docker e Docker Compose
-- SQL Server (provisionado via docker-compose)
+Sistema de antecipação de recebíveis desenvolvido em **.NET 8** com **C# 12**.
 
-## Estrutura
-- AntecipacaoRecebiveis.API: API principal (endpoints de empresas, notas, carrinho e antecipação)
-- AntecipacaoRecebiveis.Domain: Entidades, DTOs, interfaces
-- AntecipacaoRecebiveis.Application: Serviços de aplicação
-- AntecipacaoRecebiveis.Infrastructure: Persistência (EF Core / DbContext / Repositórios)
+## ?? Tecnologias
 
-## Configuração de Connection String
-Defina a variável de ambiente para a senha do usuário SA (ex.: `SA_PASSWORD`) e uma connection string via User Secrets ou variável de ambiente (não versionar senhas). Exemplo de formato (não usar a senha literal aqui):
-```
-"ConnectionStrings": {
-  "DefaultConnection": "Server=localhost,1433;Database=AntecipacaoRecebiveisDb;User Id=sa;Password=<SENHA>;TrustServerCertificate=True;"
-}
-```
-Ou defina em tempo de execução: `DEFAULT_CONNECTION="Server=localhost,1433;Database=AntecipacaoRecebiveisDb;User Id=sa;Password=<SENHA>;TrustServerCertificate=True;"`
+- .NET 8
+- C# 12
+- ASP.NET Core Web API
+- Entity Framework Core
+- SQL Server
+- Docker & Docker Compose
+- Arquitetura em Camadas (API, Application, Domain, Infrastructure)
 
-## Subindo com Docker Compose
-```
-# Windows PowerShell
-$env:SA_PASSWORD="<SENHA>"
+## ?? Endpoints
 
-# Linux/macOS
-export SA_PASSWORD="<SENHA>"
+### **Empresas**
 
-docker-compose up -d
-```
-Serviços:
-- API: http://localhost:8080
-- Swagger (Development): http://localhost:8080/swagger
-- SQL Server: localhost:1433
+- `GET /api/empresas` - Lista todas as empresas cadastradas
+- `POST /api/empresas` - Cadastra uma nova empresa
+- `GET /api/empresas/{id}` - Busca empresa por ID
 
-### Logs
-```
-docker logs -f antecipacaorecebiveis.api
-```
+### **Notas Fiscais**
 
-### Parar containers
-```
-docker-compose down
-```
-(para remover volume do SQL Server também: `docker-compose down -v`)
+- `GET /api/empresas/{empresaId}/notas` - Lista notas fiscais da empresa
+- `POST /api/notasfiscais` - Cria uma nova nota fiscal
+- `GET /api/notasfiscais/{id}` - Busca nota fiscal por ID
 
-## Execução Local sem Docker
-1. Inicie um SQL Server local.
-2. Configure a connection string via User Secrets ou variável de ambiente (evite deixar senha em `appsettings.*`).
-3. Rode:
-```
-dotnet restore
-cd AntecipacaoRecebiveis.API
-dotnet run
-```
+### **Carrinho de Antecipação**
 
-## Principais Endpoints
-Empresas:
-- POST /api/empresas
-- GET /api/empresas/{id}
-- POST /api/empresas/{empresaId}/carrinho/notas/{notaId}
-- DELETE /api/empresas/{empresaId}/carrinho/notas/{notaId}
-- GET /api/empresas/{empresaId}/carrinho
-- POST /api/empresas/efetivar-antecipacao?empresaId={id}
+- `POST /api/empresas/{empresaId}/carrinho/notas/{notaId}` - Adiciona nota ao carrinho
+- `GET /api/empresas/{empresaId}/carrinho` - Consulta carrinho da empresa
+- `DELETE /api/empresas/{empresaId}/carrinho/notas/{notaId}` - Remove nota do carrinho
 
-Notas Fiscais:
-- POST /api/notasfiscais
-- GET /api/notasfiscais/{id}
+### **Antecipação**
 
-## Antecipação
-POST /api/empresas/efetivar-antecipacao?empresaId={id} retorna JSON:
-```
+- `POST /api/empresas/efetivar-antecipacao?empresaId={id}` - Efetiva antecipação das notas selecionadas
+
+**Exemplo de Resposta:**
+```json
 {
-  "cnpj": "...",
+  "cnpj": "12.345.678/0001-90",
   "limite": 50000,
   "notas_fiscais": [
     { "numero": "123", "valor_bruto": 10000, "valor_liquido": 9534.88 }
@@ -82,16 +48,100 @@ POST /api/empresas/efetivar-antecipacao?empresaId={id} retorna JSON:
   "total_bruto": 10000
 }
 ```
-Notas já antecipadas não são recalculadas.
 
-## Teste Manual
-1. Criar empresa.
-2. Criar nota fiscal (POST /api/notasfiscais).
-3. Adicionar nota existente ao carrinho.
-4. Efetivar antecipação.
+## ?? Funcionalidades
 
-## Limpeza
+- ? Cadastro e gestão de empresas
+- ? Gerenciamento de notas fiscais
+- ? Sistema de carrinho para seleção de recebíveis
+- ? Validação de regras de negócio:
+  - Limite de crédito disponível
+  - Notas já antecipadas
+  - Status da nota fiscal
+- ? Efetivação de antecipação com cálculo automático
+
+## ??? Arquitetura
+
 ```
+AntecipacaoRecebiveis/
+??? API/                    # Controllers e configuração da API
+??? Application/            # Services e casos de uso
+??? Domain/                 # Entidades, DTOs e interfaces
+??? Infrastructure/         # Repositórios e acesso a dados (EF Core)
+```
+
+## ?? Como Executar
+
+### **Com Docker Compose (Recomendado)**
+
+```bash
+# Windows PowerShell
+$env:SA_PASSWORD="SuaSenha@123"
+
+# Linux/macOS
+export SA_PASSWORD="SuaSenha@123"
+
+# Subir os serviços
+docker-compose up -d
+```
+
+**Serviços disponíveis:**
+- API: http://localhost:8080
+- Swagger: http://localhost:8080/swagger
+- SQL Server: localhost:1433
+
+**Ver logs:**
+```bash
+docker logs -f antecipacaorecebiveis.api
+```
+
+**Parar containers:**
+```bash
+docker-compose down
+```
+
+**Remover volumes:**
+```bash
 docker-compose down -v
 ```
-Remove containers e volume de dados.
+
+### **Execução Local**
+
+```bash
+# Clone o repositório
+git clone https://github.com/pedrogoncalvesnt/AntecipacaoRecebiveis-backend
+
+# Navegue até a pasta do projeto
+cd AntecipacaoRecebiveis-backend
+
+# Restaure as dependências
+dotnet restore
+
+# Configure a connection string via User Secrets (recomendado)
+# Exemplo de formato:
+# "Server=localhost,1433;Database=AntecipacaoRecebiveisDb;User Id=sa;Password=<SENHA>;TrustServerCertificate=True;"
+
+# Execute o projeto
+dotnet run --project AntecipacaoRecebiveis.API
+```
+
+## ?? Teste Manual
+
+1. Criar uma empresa via `POST /api/empresas`
+2. Criar nota fiscal via `POST /api/notasfiscais`
+3. Adicionar nota ao carrinho via `POST /api/empresas/{empresaId}/carrinho/notas/{notaId}`
+4. Visualizar carrinho via `GET /api/empresas/{empresaId}/carrinho`
+5. Efetivar antecipação via `POST /api/empresas/efetivar-antecipacao?empresaId={id}`
+
+## ?? Notas
+
+Projeto desenvolvido como demonstração de habilidades em:
+- Clean Architecture
+- RESTful APIs
+- .NET Core moderno
+- Padrões de design e boas práticas
+- Docker e containerização
+
+---
+
+**Desenvolvido por:** [Pedro Gonçalves](https://github.com/pedrogoncalvesnt)
