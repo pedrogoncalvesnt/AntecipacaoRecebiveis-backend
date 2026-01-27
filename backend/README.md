@@ -1,8 +1,37 @@
-# ?? AntecipacaoRecebiveis - Backend API
+# AntecipacaoRecebiveis - Backend API
 
 Sistema de antecipação de recebíveis desenvolvido em **.NET 8** com **C# 12**.
 
-## ?? Tecnologias
+## Sobre o Projeto
+
+A **antecipação de recebíveis** permite que empresas recebam antecipadamente valores de vendas realizadas a prazo, através de notas fiscais. Ao invés de esperar o vencimento, a empresa pode solicitar a antecipação junto a instituições financeiras, recebendo o valor com desconto (deságio) calculado com base no prazo e taxa de juros.
+
+### Objetivo
+
+Este sistema oferece um serviço completo de antecipação de recebíveis onde empresas podem:
+- Cadastrar-se e ter seu limite de crédito calculado automaticamente
+- Gerenciar notas fiscais
+- Selecionar notas para antecipação através de um carrinho
+- Efetivar a antecipação com cálculo automático de valores
+
+### Regras de Negócio
+
+**Cálculo de Limite de Crédito:**
+- **R$ 10.000 a R$ 50.000**: 50% do faturamento mensal
+- **R$ 50.001 a R$ 100.000**:
+  - Serviços: 55% do faturamento
+  - Produtos: 60% do faturamento
+- **Acima de R$ 100.001**:
+  - Serviços: 60% do faturamento
+  - Produtos: 65% do faturamento
+
+**Cálculo de Antecipação:**
+- **Taxa**: 4,65% ao mês
+- **Prazo**: Dias entre a data atual e o vencimento da nota fiscal
+- **Fórmula do Deságio**: `ValorNF / (1 + Taxa)^(Prazo / 30)`
+- **Valor Líquido**: `ValorNF - Deságio`
+
+## Tecnologias
 
 - .NET 8
 - C# 12
@@ -12,7 +41,7 @@ Sistema de antecipação de recebíveis desenvolvido em **.NET 8** com **C# 12**.
 - Docker & Docker Compose
 - Arquitetura em Camadas (API, Application, Domain, Infrastructure)
 
-## ?? Endpoints
+## Endpoints
 
 ### **Empresas**
 
@@ -49,18 +78,18 @@ Sistema de antecipação de recebíveis desenvolvido em **.NET 8** com **C# 12**.
 }
 ```
 
-## ?? Funcionalidades
+## Funcionalidades
 
-- ? Cadastro e gestão de empresas
-- ? Gerenciamento de notas fiscais
-- ? Sistema de carrinho para seleção de recebíveis
-- ? Validação de regras de negócio:
+- Cadastro e gestão de empresas
+- Gerenciamento de notas fiscais
+- Sistema de carrinho para seleção de recebíveis
+- Validação de regras de negócio:
   - Limite de crédito disponível
   - Notas já antecipadas
-  - Status da nota fiscal
-- ? Efetivação de antecipação com cálculo automático
+    - Status da nota fiscal
+  - Efetivação de antecipação com cálculo automático
 
-## ??? Arquitetura
+  ## Arquitetura
 
 ```
 AntecipacaoRecebiveis/
@@ -70,7 +99,7 @@ AntecipacaoRecebiveis/
 ??? Infrastructure/         # Repositórios e acesso a dados (EF Core)
 ```
 
-## ?? Como Executar
+## Como Executar
 
 ### **Com Docker Compose (Recomendado)**
 
@@ -125,7 +154,7 @@ dotnet restore
 dotnet run --project AntecipacaoRecebiveis.API
 ```
 
-## ?? Teste Manual
+## Teste Manual
 
 1. Criar uma empresa via `POST /api/empresas`
 2. Criar nota fiscal via `POST /api/notasfiscais`
@@ -133,7 +162,7 @@ dotnet run --project AntecipacaoRecebiveis.API
 4. Visualizar carrinho via `GET /api/empresas/{empresaId}/carrinho`
 5. Efetivar antecipação via `POST /api/empresas/efetivar-antecipacao?empresaId={id}`
 
-## ?? Notas
+## Notas
 
 Projeto desenvolvido como demonstração de habilidades em:
 - Clean Architecture
