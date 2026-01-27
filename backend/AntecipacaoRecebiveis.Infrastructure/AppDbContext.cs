@@ -59,7 +59,6 @@ public class AppDbContext : DbContext
                   .HasForeignKey(n => n.EmpresaId)
                   .OnDelete(DeleteBehavior.Cascade);
 
-            // Índices para performance
             entity.HasIndex(n => n.EmpresaId);
             entity.HasIndex(n => n.CarrinhoId).HasFilter("\"CarrinhoId\" IS NOT NULL");
         });
