@@ -23,12 +23,10 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Alert, AlertDescription } from "@/components/ui/alert"
-import { notaFiscalService } from "@/services/notaFiscalService"
-import { empresaService } from "@/services/empresaService"
 import { criarNotaFiscalSchema, type CriarNotaFiscalFormData } from "@/schemas"
 import { formatCurrency, calcularValorLiquido, formatCNPJ } from "@/lib/formatters"
-import type { EmpresaDto, NotaFiscalDto } from "@/types"
 import { CabecalhoNovaNotaFiscal } from "@/components/page/novaNotaFiscal/CabecalhoNovaNotaFiscal"
+import { useEmpresasSimples, useNotasFiscais } from "@/hooks"
 
 export default function NovaNotaFiscalPage() {
   const navigate = useNavigate()
@@ -38,13 +36,13 @@ export default function NovaNotaFiscalPage() {
   
   const empresaIdFromUrl = empresaIdParam || empresaIdQuery
 
+  const { empresas, loading: loadingEmpresas } = useEmpresasSimples()
+  const { criarNota } = useNotasFiscais(empresaIdFromUrl || undefined)
+  
   const [loading, setLoading] = useState(false)
-  const [loadingEmpresas, setLoadingEmpresas] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [empresas, setEmpresas] = useState<EmpresaDto[]>([])
-  const [empresa, setEmpresa] = useState<EmpresaDto | null>(null)
+  const [empresa, setEmpresa] = useState<typeof empresas[0] | null>(null)
   const [valorLiquido, setValorLiquido] = useState<number | null>(null)
-  const [notasAntecipadas, setNotasAntecipadas] = useState<NotaFiscalDto[]>([])
 
   const form = useForm<CriarNotaFiscalFormData>({
     resolver: zodResolver(criarNotaFiscalSchema),
@@ -61,28 +59,13 @@ export default function NovaNotaFiscalPage() {
   const dataVencimento = form.watch("DataVencimento")
 
   useEffect(() => {
-    loadEmpresas()
-  }, [])
-
-  useEffect(() => {
     if (empresaId) {
       const empresaSelecionada = empresas.find(e => e.Id === empresaId)
       if (empresaSelecionada) {
         setEmpresa(empresaSelecionada)
-        loadNotasAntecipadas(empresaId)
       }
     }
   }, [empresaId, empresas])
-
-  const loadNotasAntecipadas = async (empresaId: string) => {
-    try {
-      const notas = await notaFiscalService.listarPorEmpresa(empresaId)
-      const antecipadas = notas.filter(n => n.Antecipada)
-      setNotasAntecipadas(antecipadas)
-    } catch (error) {
-      console.error("Erro ao carregar notas antecipadas:", error)
-    }
-  }
 
   useEffect(() => {
     if (valor > 0 && dataVencimento) {
@@ -97,33 +80,22 @@ export default function NovaNotaFiscalPage() {
     }
   }, [valor, dataVencimento])
 
-  const loadEmpresas = async () => {
-    try {
-      setLoadingEmpresas(true)
-      const data = await empresaService.listar()
-      setEmpresas(data)
-      
-      if (empresaIdFromUrl && data.length > 0) {
-        const empresaEncontrada = data.find(e => e.Id === empresaIdFromUrl)
-        if (empresaEncontrada) {
-          form.setValue("EmpresaId", empresaIdFromUrl)
-          setEmpresa(empresaEncontrada)
-        }
+  useEffect(() => {
+    if (empresaIdFromUrl && empresas.length > 0) {
+      const empresaEncontrada = empresas.find(e => e.Id === empresaIdFromUrl)
+      if (empresaEncontrada) {
+        form.setValue("EmpresaId", empresaIdFromUrl)
+        setEmpresa(empresaEncontrada)
       }
-    } catch (err) {
-      console.error("Erro ao carregar empresas:", err)
-      setError("Erro ao carregar lista de empresas")
-    } finally {
-      setLoadingEmpresas(false)
     }
-  }
+  }, [empresaIdFromUrl, empresas, form])
 
   const onSubmit = async (data: CriarNotaFiscalFormData) => {
     try {
       setLoading(true)
       setError(null)
       
-      await notaFiscalService.criar(data)
+      await criarNota(data)
       
       if (empresaIdFromUrl) {
         navigate(`/empresas/${empresaIdFromUrl}/notas?success=true`)
@@ -328,20 +300,8 @@ export default function NovaNotaFiscalPage() {
                       </div>
                       <div className="space-y-2">
                         <div className="flex justify-between items-baseline">
-                          <span className="text-xs text-muted-foreground">Total</span>
-                          <span className="font-bold text-blue-600">{formatCurrency(empresa.Limite)}</span>
-                        </div>
-                        <div className="flex justify-between items-baseline">
-                          <span className="text-xs text-muted-foreground">Utilizado</span>
-                          <span className="font-semibold text-orange-600">
-                            {formatCurrency(notasAntecipadas.reduce((s, n) => s + n.Valor, 0))}
-                          </span>
-                        </div>
-                        <div className="pt-2 border-t flex justify-between items-baseline">
-                          <span className="text-xs font-medium">Disponível</span>
-                          <span className="font-bold text-lg text-green-600">
-                            {formatCurrency(empresa.Limite - notasAntecipadas.reduce((s, n) => s + n.Valor, 0))}
-                          </span>
+                          <span className="text-xs text-muted-foreground">Limite da Empresa</span>
+                          <span className="font-bold text-lg text-blue-600">{formatCurrency(empresa.Limite)}</span>
                         </div>
                       </div>
                     </CardContent>

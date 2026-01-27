@@ -1,68 +1,15 @@
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import { Link } from "react-router-dom"
 import { Plus, TrendingUp, Building2, Activity, Wallet } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
-import { empresaService } from "@/services/empresaService"
-import { notaFiscalService } from "@/services/notaFiscalService"
 import { formatCurrency, formatCNPJ, getRamoLabel } from "@/lib/formatters"
-import type { EmpresaComEstatisticas } from "@/types"
+import { useEmpresas } from "@/hooks"
 
 export default function EmpresasPage() {
-  const [empresas, setEmpresas] = useState<EmpresaComEstatisticas[]>([])
-  const [loading, setLoading] = useState(true)
+  const { empresas, loading } = useEmpresas()
   const [searchTerm, setSearchTerm] = useState("")
-
-  useEffect(() => {
-    loadEmpresas()
-  }, [])
-
-  const loadEmpresas = async () => {
-    try {
-      setLoading(true)
-      const data = await empresaService.listar()
-      
-      const empresasComStats: EmpresaComEstatisticas[] = await Promise.all(
-        data.map(async (emp) => {
-          try {
-            const notas = await notaFiscalService.listarPorEmpresa(emp.Id)
-            
-            const notasAntecipadas = notas.filter(n => n.Antecipada)
-            const notasPendentes = notas.filter(n => !n.Antecipada) 
-            
-            const valorAntecipado = notasAntecipadas.reduce((sum, n) => sum + n.Valor, 0)
-            const valorPendente = notasPendentes.reduce((sum, n) => sum + n.Valor, 0)
-            const limiteUsado = valorAntecipado 
-            const valorDisponivel = emp.Limite - limiteUsado
-            
-            return {
-              ...emp,
-              limiteUsado,
-              valorAntecipado,
-              valorPendente,
-              valorDisponivel,
-            }
-          } catch (error) {
-            console.error(`Erro ao carregar notas da empresa ${emp.Nome}:`, error)
-            return {
-              ...emp,
-              limiteUsado: 0,
-              valorAntecipado: 0,
-              valorPendente: 0,
-              valorDisponivel: emp.Limite,
-            }
-          }
-        })
-      )
-      
-      setEmpresas(empresasComStats)
-    } catch (error) {
-      console.error("Erro ao carregar empresas:", error)
-    } finally {
-      setLoading(false)
-    }
-  }
 
   const totalEmpresas = empresas.length
   const volumeTotal = empresas.reduce((sum, e) => sum + e.FaturamentoMensal, 0)

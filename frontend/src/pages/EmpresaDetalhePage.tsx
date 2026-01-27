@@ -4,37 +4,35 @@ import { Button } from "@/components/ui/button"
 import { ConfirmarAntecipacaoModal } from "@/components/ConfirmarAntecipacaoModal"
 import { ErrorDialog } from "@/components/ErrorDialog"
 import { AntecipacaoSucessoBanner } from "@/components/AntecipacaoSucessoBanner"
-import { empresaService } from "@/services/empresaService"
-import { notaFiscalService } from "@/services/notaFiscalService"
 import { formatCurrency } from "@/lib/formatters"
-import type { EmpresaDto, NotaFiscalDto, EfetivacaoAntecipacaoResponse } from "@/types"
+import type { EfetivacaoAntecipacaoResponse } from "@/types"
 import { CabecalhoEmpresaDetalhe } from "@/components/page/empresaDetalhe/CabecalhoEmpresaDetalhe"
 import { ResumoEmpresa } from "@/components/page/empresaDetalhe/ResumoEmpresa"
 import { CardsMetricasEmpresa } from "@/components/page/empresaDetalhe/CardsMetricasEmpresa"
 import { AcoesRapidasEmpresa } from "@/components/page/empresaDetalhe/AcoesRapidasEmpresa"
 import { CarrinhoCompacto } from "@/components/page/empresaDetalhe/CarrinhoCompacto"
 import { TabelaNotasPendentesResumo } from "@/components/page/empresaDetalhe/TabelaNotasPendentesResumo"
+import { useEmpresa, useNotasFiscais, useCarrinho } from "@/hooks"
 
 export default function EmpresaDetalhePage() {
   const { empresaId } = useParams<{ empresaId: string }>()
   const [searchParams, setSearchParams] = useSearchParams()
   const navigate = useNavigate()
-  const [empresa, setEmpresa] = useState<EmpresaDto | null>(null)
-  const [notas, setNotas] = useState<NotaFiscalDto[]>([])
-  const [carrinho, setCarrinho] = useState<NotaFiscalDto[]>([])
-  const [loading, setLoading] = useState(true)
+  
+  const { empresa, loading: loadingEmpresa } = useEmpresa(empresaId)
+  const { notas, refetch: refetchNotas } = useNotasFiscais(empresaId)
+  const { 
+    carrinho, 
+    adicionarNota,
+    removerNota,
+    efetivarAntecipacao: efetivarAntecipacaoHook
+  } = useCarrinho(empresaId)
+  
+  const loading = loadingEmpresa
   const [modalOpen, setModalOpen] = useState(false)
   const [errorDialogOpen, setErrorDialogOpen] = useState(false)
   const [errorMessage, setErrorMessage] = useState("")
   const [antecipacaoSucesso, setAntecipacaoSucesso] = useState<EfetivacaoAntecipacaoResponse | null>(null)
-
-  useEffect(() => {
-    if (empresaId) {
-      loadEmpresa()
-      loadNotas()
-      loadCarrinho()
-    }
-  }, [empresaId])
 
   useEffect(() => {
     console.log('searchParams:', searchParams.toString())
@@ -58,36 +56,6 @@ export default function EmpresaDetalhePage() {
     }
   }, [searchParams])
 
-  const loadEmpresa = async () => {
-    try {
-      setLoading(true)
-      const data = await empresaService.obterPorId(empresaId!)
-      setEmpresa(data)
-    } catch (error) {
-      console.error("Erro ao carregar empresa:", error)
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  const loadNotas = async () => {
-    try {
-      const data = await notaFiscalService.listarPorEmpresa(empresaId!)
-      setNotas(data)
-    } catch (error) {
-      console.error("Erro ao carregar notas:", error)
-    }
-  }
-
-  const loadCarrinho = async () => {
-    try {
-      const data = await empresaService.listarCarrinho(empresaId!)
-      setCarrinho(data)
-    } catch (error) {
-      console.error("Erro ao carregar carrinho:", error)
-    }
-  }
-
   const handleAdicionarAoCarrinho = async (notaId: string) => {
     const nota = notas.find(n => n.Id === notaId)
     if (nota && empresa) {
@@ -108,9 +76,8 @@ export default function EmpresaDetalhePage() {
     }
     
     try {
-      await empresaService.adicionarNotaCarrinho(empresaId!, notaId)
-      await loadNotas()
-      await loadCarrinho()
+      await adicionarNota(notaId)
+      await refetchNotas()
     } catch (err: any) {
       console.error("Erro ao adicionar ao carrinho:", err)
       const mensagem = err?.response?.data?.message || err?.message || "Erro ao adicionar nota ao carrinho"
@@ -121,18 +88,16 @@ export default function EmpresaDetalhePage() {
 
   const handleRemoverDoCarrinho = async (notaId: string) => {
     try {
-      await empresaService.removerNotaCarrinho(empresaId!, notaId)
-      await loadNotas()
-      await loadCarrinho()
+      await removerNota(notaId)
+      await refetchNotas()
     } catch (error) {
       console.error("Erro ao remover do carrinho:", error)
     }
   }
 
   const handleEfetivarAntecipacao = async () => {
-    const result = await empresaService.efetivarAntecipacao(empresaId!)
-    await loadNotas()
-    await loadCarrinho()
+    const result = await efetivarAntecipacaoHook()
+    await refetchNotas()
     return result
   }
 

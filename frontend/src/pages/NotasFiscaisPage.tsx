@@ -3,8 +3,7 @@ import { useSearchParams, useParams, useNavigate } from "react-router-dom"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { formatCurrency } from "@/lib/formatters"
-import type { NotaFiscalDto, EmpresaDto, EfetivacaoAntecipacaoResponse } from "@/types"
-import { notaFiscalService } from "@/services/notaFiscalService"
+import type { NotaFiscalDto, EfetivacaoAntecipacaoResponse } from "@/types"
 import { empresaService } from "@/services/empresaService"
 import { ConfirmarAntecipacaoModal } from "@/components/ConfirmarAntecipacaoModal"
 import { ErrorDialog } from "@/components/ErrorDialog"
@@ -15,6 +14,7 @@ import { CardsMetricasNotas } from "@/components/page/notasFiscais/CardsMetricas
 import { FiltrosNotasFiscais } from "@/components/page/notasFiscais/FiltrosNotasFiscais"
 import { TabelaNotasFiscais } from "@/components/page/notasFiscais/TabelaNotasFiscais"
 import { BarraAcoesEmLote } from "@/components/page/notasFiscais/BarraAcoesEmLote"
+import { useEmpresa, useNotasFiscais, useCarrinho } from "@/hooks"
 
 type StatusFilter = "Todos" | "Pendente" | "No Carrinho" | "Antecipada"
 
@@ -22,36 +22,34 @@ export default function NotasFiscaisPage() {
   const { empresaId } = useParams<{ empresaId: string }>()
   const [searchParams, setSearchParams] = useSearchParams()
   const navigate = useNavigate()
-  const [empresa, setEmpresa] = useState<EmpresaDto | null>(null)
-  const [notas, setNotas] = useState<NotaFiscalDto[]>([])
+  
+  const { empresa } = useEmpresa(empresaId)
+  const { notas, loading, error, refetch: refetchNotas } = useNotasFiscais(empresaId)
+  const { 
+    adicionarNota, 
+    removerNota
+  } = useCarrinho(empresaId)
+  
   const [selectedNotas, setSelectedNotas] = useState<string[]>([])
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("Todos")
   const [dateFrom, setDateFrom] = useState("")
   const [dateTo, setDateTo] = useState("")
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
   const [modalOpen, setModalOpen] = useState(false)
   const [errorDialogOpen, setErrorDialogOpen] = useState(false)
   const [errorMessage, setErrorMessage] = useState("")
   const [antecipacaoSucesso, setAntecipacaoSucesso] = useState<EfetivacaoAntecipacaoResponse | null>(null)
 
   useEffect(() => {
-    if (empresaId) {
-      carregarEmpresa()
-      carregarNotas()
-    } else {
-      setError("Empresa não identificada. Acesse pelo dashboard da empresa.")
-      setLoading(false)
+    if (!empresaId) {
+      return
     }
-  }, [empresaId])
-
-  useEffect(() => {
+    
     console.log('searchParams:', searchParams.toString())
     console.log('empresaId:', empresaId)
     
     // Se veio de um cadastro bem-sucedido
-    if (searchParams.get("success") === "true" && empresaId) {
-      carregarNotas()
+    if (searchParams.get("success") === "true") {
+      refetchNotas()
     }
     
     // Se veio de uma antecipação bem-sucedida
@@ -73,34 +71,7 @@ export default function NotasFiscaisPage() {
         console.log('Nenhum dado encontrado no sessionStorage')
       }
     }
-  }, [searchParams, empresaId])
-
-  const carregarEmpresa = async () => {
-    if (!empresaId) return
-    
-    try {
-      const empresaCarregada = await empresaService.obterPorId(empresaId)
-      setEmpresa(empresaCarregada)
-    } catch (err) {
-      console.error("Erro ao carregar empresa:", err)
-    }
-  }
-
-  const carregarNotas = async () => {
-    if (!empresaId) return
-    
-    try {
-      setLoading(true)
-      setError(null)
-      const notasCarregadas = await notaFiscalService.listarPorEmpresa(empresaId)
-      setNotas(notasCarregadas)
-    } catch (err) {
-      console.error("Erro ao carregar notas:", err)
-      setError("Erro ao carregar notas fiscais. Tente novamente.")
-    } finally {
-      setLoading(false)
-    }
-  }
+  }, [searchParams, empresaId, refetchNotas])
 
   const getNotaStatus = (nota: NotaFiscalDto): StatusFilter => {
     if (nota.Antecipada) return "Antecipada"
@@ -166,8 +137,8 @@ export default function NotasFiscaisPage() {
     }
     
     try {
-      await empresaService.adicionarNotaCarrinho(empresaId, notaId)
-      await carregarNotas()
+      await adicionarNota(notaId)
+      await refetchNotas()
     } catch (err: any) {
       console.error("Erro ao adicionar ao carrinho:", err)
       const mensagem = err?.response?.data?.message || err?.message || "Erro ao adicionar nota ao carrinho"
@@ -180,8 +151,8 @@ export default function NotasFiscaisPage() {
     if (!empresaId) return
     
     try {
-      await empresaService.removerNotaCarrinho(empresaId, notaId)
-      await carregarNotas()
+      await removerNota(notaId)
+      await refetchNotas()
     } catch (err) {
       console.error("Erro ao remover do carrinho:", err)
       alert("Erro ao remover nota do carrinho")
@@ -221,11 +192,11 @@ export default function NotasFiscaisPage() {
       for (const notaId of selectedNotas) {
         const nota = notas.find(n => n.Id === notaId)
         if (nota && getNotaStatus(nota) === "Pendente") {
-          await empresaService.adicionarNotaCarrinho(empresaId, notaId)
+          await adicionarNota(notaId)
         }
       }
       setSelectedNotas([])
-      await carregarNotas()
+      await refetchNotas()
     } catch (err: any) {
       console.error("Erro ao adicionar selecionadas:", err)
       const mensagem = err?.response?.data?.message || err?.message || "Erro ao adicionar notas ao carrinho"
@@ -277,7 +248,7 @@ export default function NotasFiscaisPage() {
           onStatusChange={setStatusFilter}
           onDateFromChange={setDateFrom}
           onDateToChange={setDateTo}
-          onAtualizar={carregarNotas}
+          onAtualizar={refetchNotas}
           onLimpar={limparFiltros}
         />
 
@@ -293,7 +264,7 @@ export default function NotasFiscaisPage() {
           <Card>
             <CardContent className="p-12 text-center">
               <p className="text-red-500 mb-4">{error}</p>
-              <Button onClick={carregarNotas}>Tentar Novamente</Button>
+              <Button onClick={refetchNotas}>Tentar Novamente</Button>
             </CardContent>
           </Card>
         )}
